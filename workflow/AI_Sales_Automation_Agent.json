@@ -1,0 +1,961 @@
+{
+  "name": "AI Sales Automation Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "45314328-fef6-4ec4-87e4-34c7a6658caa",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        80,
+        -112
+      ],
+      "id": "ece10843-b338-4729-97e9-48d7d83a00e5",
+      "name": "Validate Lead Input"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "domain",
+              "lookupValue": "={{ $json.domain }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        352,
+        -208
+      ],
+      "id": "84e4007e-79c5-47b8-bf9f-5ab744b0b89b",
+      "name": "Check Duplicate Lead",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "da8165ce-f52f-47f5-a77b-97583958363d",
+              "leftValue": "={{ $json.row_number }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        576,
+        -208
+      ],
+      "id": "22db5ded-a983-4a8f-9abe-0cefd19ca282",
+      "name": "Duplicate Found?"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a sales research assistant.\n\nAnalyze this company research data.\n\nCompany Name:\n{{$('Prepare Lead Data').item.json.company_name}}\n\nWebsite:\n{{$('Prepare Lead Data').item.json.website}}\n\nResearch Data:\n{{JSON.stringify($json.results)}}\n\nCreate a report with:\n\n1. Company Overview\n2. Industry\n3. Products/Services\n4. Business Problems\n5. AI Automation Opportunities\n6. Recommended Sales Approach",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an expert sales research assistant.  Your job is to analyze company information and identify business opportunities for AI automation services.  Be concise, professional, and provide actionable insights for a sales team."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1456,
+        -96
+      ],
+      "id": "59e8abf4-96e3-4dee-befe-f431ad84515b",
+      "name": "Research Synthesis"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze this research report:\n\n{{$json.text}}\n\nCreate:\n\n1. Top 3 AI Automation Opportunities\n2. Expected Business Impact\n3. Priority Level (High/Medium/Low)\n4. Estimated ROI Reason\n5. Recommended Next Action for Sales Team",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a B2B sales strategist.  Analyze company research and identify the highest-value sales opportunity for AI automation services.  Focus on business impact, ROI, and practical implementation."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1792,
+        -96
+      ],
+      "id": "de772b8a-6dec-423c-a05b-5cba9c3032dd",
+      "name": "Sales Opportunity Analysis"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a B2B outreach email to {{ $('Prepare Lead Data').item.json.company_name }}.\n\nSales analysis (these are ideas, not confirmed facts):\n{{ $json.text }}\n\nReturn ONLY JSON, no markdown:\n{\"subject\": \"...\", \"body\": \"...\", \"cta\": \"...\"}\n\nRules:\n- Start with \"Hi Team,\". Never use placeholders like [Name].\n- Do not promise results. No numbers, percentages or revenue claims.\n- Present problems as possibilities (\"you may be facing\"), not facts.\n- Mention only 1 or 2 opportunities.\n- Under 150 words.\n- Sign off as: {{ $('Prepare Lead Data').item.json.owner }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an expert B2B sales copywriter.  Create personalized cold outreach emails for AI automation services.  The email should be professional, concise, personalized, and focused on business value. Avoid generic marketing language."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2192,
+        208
+      ],
+      "id": "9830f188-e7c3-4eb7-a977-5bbb5babd39a",
+      "name": "Personalized Email Generation"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3093b36c-ab7e-4a7b-84fa-61eb0a178d10",
+              "leftValue": "={{$json.subject}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "aabc5e52-5a10-4d98-bd17-c94ff581f026",
+              "leftValue": "={{$json.body}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2752,
+        208
+      ],
+      "id": "47b8c1ed-9490-44b1-83d8-69397fec38e2",
+      "name": "Validate AI Output"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "company_name": "={{ $('Prepare Lead Data').first().json.company_name }}",
+            "website": "={{ $('Prepare Lead Data').first().json.website }}",
+            "lead_id": "={{ $execution.id }}",
+            "created_at": "={{$now}}",
+            "domain": "={{ $('Normalize Lead Input').first().json.domain }}",
+            "industry": "={{$('Research Synthesis').item.json.text.match(/### 2\\. Industry\\s*\\n\\* (.*)/)?.[1] || 'Unknown'}}",
+            "company_summary": "={{ $('Research Synthesis').first().json.text }}",
+            "source_urls": "={{ $('Search Company').first().json.results.map(r => r.url).join(', ') }}",
+            "pain_points": "={{$('Sales Opportunity Analysis').item.json.text}}",
+            "recommended_solutions": "={{$('Sales Opportunity Analysis').item.json.text}}",
+            "email_subject": "={{$json.subject}}",
+            "email_body": "={{ $json.body }}",
+            "approval_status": "Pending Approval",
+            "outreach_status": "Not Sent",
+            "owner": "={{$('Prepare Lead Data').item.json.owner}}",
+            "cta": "={{$json.cta}}",
+            "recipient_email": "={{ $('Normalize Lead Input').first().json.contact_email }}",
+            "follow_up_date": "={{ $now.plus(5, 'days').toFormat('yyyy-MM-dd') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company_name",
+              "displayName": "company_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company_summary",
+              "displayName": "company_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "source_urls",
+              "displayName": "source_urls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "pain_points",
+              "displayName": "pain_points",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recommended_solutions",
+              "displayName": "recommended_solutions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email_subject",
+              "displayName": "email_subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email_body",
+              "displayName": "email_body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cta",
+              "displayName": "cta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recipient_email",
+              "displayName": "recipient_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "outreach_status",
+              "displayName": "outreach_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "follow_up_date",
+              "displayName": "follow_up_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "last_error",
+              "displayName": "last_error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2992,
+        128
+      ],
+      "id": "446e35a9-9495-4def-9912-e6b6629a3ed9",
+      "name": "Save Lead To CRM"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const d = item.json;\n  const name = (d.company_name || '').trim();\n  let url = (d.website || '').trim();\n  if (url && !/^https?:\\/\\//i.test(url)) url = 'https://' + url;\n\n  const match = url.match(/^https?:\\/\\/([a-z0-9-]+(\\.[a-z0-9-]+)+)(:\\d+)?([\\/?#]\\S*)?$/i);\n  const host = match ? match[1].toLowerCase() : '';\n  const valid = Boolean(name && host);\n\n  return { json: {\n    company_name: name,\n    website: host ? 'https://' + host : '',\n    domain: host.replace(/^www\\./, ''),\n    service_focus: (d.service_focus || '').trim(),\n    owner: (d.owner || '').trim(),\n    contact_email: (d.contact_email || '').trim(),\n    is_valid: valid,\n    error: valid ? '' : 'Enter a company name and a valid website URL'\n  }};\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        -112
+      ],
+      "id": "cdbb339b-23e4-40cf-b756-87f5453150a9",
+      "name": "Normalize Lead Input"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "66fe7909-ab7c-4388-b813-3f5b201f83e5",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3440,
+        128
+      ],
+      "id": "86cc71ba-33af-487c-bb15-f4631c8701b8",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "formTitle": "Sales Lead Intake",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "company_name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "website",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "service_focus"
+            },
+            {
+              "fieldLabel": "owner",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "contact_email",
+              "fieldType": "email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -320,
+        -112
+      ],
+      "id": "4a683c36-f7ae-4241-911f-0c08ab1c8737",
+      "name": "Lead Form"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ $json.error }}"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        304,
+        -16
+      ],
+      "id": "a219533c-3ec7-4c3a-a92a-49672e643de4",
+      "name": "Invalid Input Error"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ff09a384-ead6-4d4d-b2f4-c2536702dddd",
+              "name": "company_name",
+              "value": "={{ $('Normalize Lead Input').item.json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "7eecccac-2ad5-434e-941f-6365aaa83359",
+              "name": "website",
+              "value": "={{ $('Normalize Lead Input').item.json.website }}",
+              "type": "string"
+            },
+            {
+              "id": "ea078705-9b21-44a6-bacf-b05cd0f640e9",
+              "name": "service_focus",
+              "value": "={{ $('Normalize Lead Input').item.json.service_focus }}",
+              "type": "string"
+            },
+            {
+              "id": "48666b19-500d-49a4-9cf6-4f3480a407f8",
+              "name": "owner",
+              "value": "={{ $('Normalize Lead Input').item.json.owner }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        864,
+        -96
+      ],
+      "id": "f59cab16-ac25-4e3f-aa4b-bb8a7fa9ba04",
+      "name": "Prepare Lead Data"
+    },
+    {
+      "parameters": {
+        "url": "={{$json.website}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1056,
+        -96
+      ],
+      "id": "e5646a62-122a-4186-9ced-e5006ff44730",
+      "name": "Fetch Website",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"Authorization\": \"Bearer YOUR_TAVILY_API_KEY\",\n  \"Content-Type\": \"application/json\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  query: $('Prepare Lead Data').item.json.company_name + ' ' + $('Prepare Lead Data').item.json.website + ' company products services',\n  search_depth: 'basic',\n  max_results: 5\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "127a03f5-bd5b-4ddc-9f33-cd59c0621f63",
+      "name": "Search Company"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1456,
+        80
+      ],
+      "id": "25898b35-1ff0-4274-982b-6b99daaf3572",
+      "name": "Gemini Research"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1792,
+        80
+      ],
+      "id": "5df66266-42ec-41b9-bf08-819514f16cd0",
+      "name": "Gemini Sales"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2192,
+        384
+      ],
+      "id": "da3ac9cc-6179-4f8f-8fb4-14d319f20f32",
+      "name": "Gemini Email"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = ($json.text || '').replace(/```json|```/g, '').trim();\nlet data = {};\ntry {\n  data = JSON.parse(text);\n} catch (e) {}\n\nreturn [{ json: {\n  subject: data.subject || '',\n  body: data.body || '',\n  cta: data.cta || ''\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2544,
+        208
+      ],
+      "id": "06ba496a-a6cc-4a6d-8d45-393036d84120",
+      "name": "Parse Email JSON"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "message": "=Company: {{ $json.company_name }}\nTo: {{ $json.recipient_email }}\nSubject: {{ $json.email_subject }}\n\n{{ $json.email_body }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        3216,
+        128
+      ],
+      "id": "dcdc345b-7949-49d7-a53f-a181c801f058",
+      "name": "Telegram Approval"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Save Lead To CRM').first().json.email_subject }}",
+        "message": "={{ $('Save Lead To CRM').first().json.email_body }}",
+        "options": {
+          "sendTo": "={{ $('Save Lead To CRM').first().json.recipient_email }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        3664,
+        32
+      ],
+      "id": "6ee61d8b-318a-42ce-b87e-a4e8dbd8e655",
+      "name": "Create Gmail Draft"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Validate Lead Input": {
+      "main": [
+        [
+          {
+            "node": "Check Duplicate Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid Input Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duplicate Lead": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Found?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Prepare Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Synthesis": {
+      "main": [
+        [
+          {
+            "node": "Sales Opportunity Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Opportunity Analysis": {
+      "main": [
+        [
+          {
+            "node": "Personalized Email Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Personalized Email Generation": {
+      "main": [
+        [
+          {
+            "node": "Parse Email JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate AI Output": {
+      "main": [
+        [
+          {
+            "node": "Save Lead To CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Save Lead To CRM": {
+      "main": [
+        [
+          {
+            "node": "Telegram Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead Input": {
+      "main": [
+        [
+          {
+            "node": "Validate Lead Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Fetch Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Website": {
+      "main": [
+        [
+          {
+            "node": "Search Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Company": {
+      "main": [
+        [
+          {
+            "node": "Research Synthesis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Research": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Synthesis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Sales": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sales Opportunity Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Email": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Personalized Email Generation",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Email JSON": {
+      "main": [
+        [
+          {
+            "node": "Validate AI Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Approval": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
